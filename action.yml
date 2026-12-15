@@ -1,0 +1,50 @@
+name: 'OpenAPI Breaking-Diff Gate'
+description: 'Zero-dependency OpenAPI 3.x breaking-change, SemVer bump, and API security CI gate.'
+author: 'PriceGate'
+
+branding:
+  icon: 'git-pull-request'
+  color: 'purple'
+
+inputs:
+  base_spec:
+    description: 'Path to the base (old) OpenAPI 3.x spec file (JSON or YAML).'
+    required: true
+  head_spec:
+    description: 'Path to the head (new) OpenAPI 3.x spec file (JSON or YAML).'
+    required: true
+  fail_on_breaking:
+    description: 'Fail the workflow (exit 1) when breaking API changes are detected.'
+    required: false
+    default: 'true'
+  license_key:
+    description: 'Optional PriceGate Pro license key for team policies and priority support.'
+    required: false
+    default: ''
+
+outputs:
+  semver_bump:
+    description: 'Recommended SemVer bump: major, minor, patch, or none.'
+    value: ${{ steps.openapi_gate.outputs.semver_bump }}
+  breaking_count:
+    description: 'Number of breaking API changes detected.'
+    value: ${{ steps.openapi_gate.outputs.breaking_count }}
+  security_count:
+    description: 'Number of API security warnings detected.'
+    value: ${{ steps.openapi_gate.outputs.security_count }}
+  verdict:
+    description: 'Gate verdict: PASS, WARN, BLOCK, or FAIL_CLOSED.'
+    value: ${{ steps.openapi_gate.outputs.verdict }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run OpenAPI Breaking-Diff Gate
+      id: openapi_gate
+      shell: bash
+      env:
+        INPUT_BASE_SPEC: ${{ inputs.base_spec }}
+        INPUT_HEAD_SPEC: ${{ inputs.head_spec }}
+        INPUT_FAIL_ON_BREAKING: ${{ inputs.fail_on_breaking }}
+        INPUT_LICENSE_KEY: ${{ inputs.license_key }}
+      run: python3 "${{ github.action_path }}/entrypoint.py"
